@@ -1,0 +1,20 @@
+name: Build Element Log
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
+        run: |
+          set -o pipefail
+          unzip -q *.zip
+          cd "Element Log"
+          xcodebuild -project ElementLog.xcodeproj -target ElementLog -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build | tee log.txt || { grep "error:" log.txt | sort -u; exit 1; }
+          mkdir Payload
+          cp -R build/Release-iphoneos/ElementLog.app Payload/
+          zip -qry ../ElementLog.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ElementLog.ipa
+          archive: false
